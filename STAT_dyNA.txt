@@ -1,0 +1,57 @@
+--------STATIC ANALYSIS OF ADWIND.EXE MALWARE ---------------
+Did the file command on the malware and found out that Java archive data (JAR)
+Research shows that it is a file that is in zip format containing Metadata ,Resources
+and code(.class) of a java program.If you have a correct JVM in your machine , then it 
+will run in your machine
+
+Obtained the md5sum hash for the program for future use and finding the malware family
+#"fe537a3346590c04d81d357e3c4be6e8  Adwind.exe"
+
+string extraction : el returns nothing, empty for unicode
+ASCII values has got something, like the obfuscation is being performed by 
+the alltori obfuscator.Also found out about a File called MANIFEST.MF 
+which is a set of rules on for how to execute the file and handle it
+And some classPK files (dont know what that is ) and someother
+
+The enum_import and impash.py failed because those programs are designed 
+for PE files.The Adwind.exe is a JAR file eventhough the extension is a JAR file
+So Moving on 
+
+------DYNAMIC ANALYSIS OF ADWIND.EXE----------------------
+Process Injection & Masquerading: * The malware does not run as "Adwind." It injects into or spawns legitimate Windows processes to hide.
+
+Observed parent: svchost.exe (System Service Host).
+
+Observed child: ctfmon.exe (Text Input Processor).
+
+Persistence & Self-Healing (The Watchdog):
+
+The malware hijacked the Text Input Management Service (TextInputManagementService) via tabsvc.dll.
+
+Behavior: Terminating ctfmon.exe resulted in an immediate "respawn." This indicates a Watchdog Thread inside the hijacked service monitoring the malware's health.
+
+System Hardening (Anti-Analysis):
+
+The malware modified Registry Permissions (ACLs) for its service key.
+
+This blocked the services.msc GUI from changing recovery settings, resulting in "Invalid Handle" errors when attempting to disable the threat.
+
+3. Indicators of Compromise (IoCs)
+Registry Keys:
+
+HKLM\System\CurrentControlSet\Services\bam\State\UserSettings\S-1-5-18\...ctfmon.exe (BAM tracking).
+
+HKCU\Software\Microsoft\input\TypingInsights\Insights (Potential Keylogging buffer).
+
+Network Activity:
+
+DNS/UDP: Requests to 192.168.67.131 (Potential C2).
+
+Local Recon: mDNS/LLMNR traffic (UDP 5353/5355) searching for other local network devices.
+
+4. Eradication Steps Taken
+Breaking the Loop: Used taskkill /F /FI "SERVICES eq TextInputManagementService" to force-kill the service container.
+
+Disabling Persistence: Executed sc config TextInputManagementService start= disabled to prevent the "Watchdog" from starting on reboot.
+
+Process Suspension: Suspended the malicious ctfmon.exe in Process Hacker to prevent execution without triggering the respawn mechanism.
